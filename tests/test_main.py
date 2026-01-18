@@ -1,5 +1,5 @@
 import unittest
-from src.wdtg.wdtg import get_url_end_location, is_valid_url, sanitise_url
+from where_does_this_go.wdtg import get_url_end_location, is_valid_url, sanitise_url
 
 
 class TestMain(unittest.TestCase):
@@ -11,7 +11,8 @@ class TestMain(unittest.TestCase):
 
     def test_incorrect_url_given(self):
         endpoint = 'bbc.co.uk'
-        self.assertRaises(ValueError, get_url_end_location, endpoint)
+        result = get_url_end_location(endpoint)
+        self.assertTrue(result.startswith("Error:"))
 
     def test_sanitise_url(self):
         value_1 = 'https://bbc.co.uk'

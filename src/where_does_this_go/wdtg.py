@@ -6,16 +6,26 @@ import urllib.parse
 
 
 def get_url_end_location(url=''):
-    url = requests.head(url=url, allow_redirects=True).url
-    return url.strip('/')
+    try:
+        # Using a timeout and a common User-Agent to avoid being blocked
+        headers = {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'
+        }
+        response = requests.head(url=url, allow_redirects=True, timeout=10, headers=headers)
+        response.raise_for_status()
+        return response.url.strip('/')
+    except requests.exceptions.RequestException as e:
+        return f"Error: Could not resolve URL ({e})"
 
 
 def sanitise_url(url) -> str:
     trim_after = [';', '`', '*', '!', '\'']
-    trimmed_url = url
-    for i, char in enumerate(url):
-        if char in trim_after:
-            trimmed_url = trimmed_url[:i]
+    trimmed_url = url.strip()
+
+    for char in trim_after:
+        if char in trimmed_url:
+            trimmed_url = trimmed_url.split(char)[0]
+
     parsed = urllib.parse.quote(trimmed_url.strip(), safe='/:?\\&')
     return urllib.parse.unquote(parsed)
 

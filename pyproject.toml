@@ -1,0 +1,19 @@
+[project]
+name = "where-does-this-go"
+version = "2.0.0"
+description = "Find out where that marketing URL actually goes"
+readme = "README.md"
+authors = [
+    { name = "Colin Bagley", email = "cjbagley@googlemail.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "requests>=2.32.5",
+]
+
+[project.scripts]
+wdtg = "where_does_this_go.wdtg:main"
+
+[build-system]
+requires = ["uv_build>=0.9.26,<0.10.0"]
+build-backend = "uv_build"
