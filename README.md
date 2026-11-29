@@ -12,14 +12,14 @@ https://clickymail.drop.io/25s23523w1235qt/as325q2wtgasgasgwat
 I'm never sure about clicking those... it's *probably* okay, but who knows?
 
 This little CLI tool will follow the header redirects to find out where the link
-actually goes, and print out the final URL.
+actually goes, and print out each step in the redirect chain along with the final URL.
 
 ## Setup And Usage
 
-### Clone the repository
-
 ### Prerequisites
-UV is required to run this tool. Please see the [UV Github](https://github.com/astral-sh/uv) 
+UV is required to run this tool. Please see the [UV Github](https://github.com/astral-sh/uv)
+
+### Clone the repository
 
 ```bash
 git clone https://github.com/cjbagley/where-does-this-go.git
@@ -41,8 +41,20 @@ uv run wdtg [url]
 Example:
 
 ```bash
-uv run wdtg https://github.com
+$ uv run wdtg bbc.co.uk
+Redirect chain:
+  1. https://bbc.co.uk (301)
+
+Final URL: https://www.bbc.co.uk/
 ```
 
-[!NOTE]
-The given URL needs to be the full path, including http:// or https://.
+If no scheme is given, `https://` is assumed.
+
+Only response headers are read: the redirects are followed one hop at a time and
+no page content is downloaded along the way.
+
+### Run the tests
+
+```bash
+uv run python -m unittest discover -s tests
+```
