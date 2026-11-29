@@ -37,14 +37,20 @@ class TraceResult:
         return self.hops[-1].status_code
 
 
-def _follow(method, url) -> TraceResult:
+def trace_url(url) -> TraceResult:
     """
-    Follow redirects one hop at a time, reading only the response headers.
+    Follow the redirects for a URL one hop at a time and return every hop,
+    reading only the response headers.
+
+    GET is used rather than HEAD because some click trackers answer HEAD
+    with a 200 and no redirect, and only redirect real page requests.
 
     Redirects are followed manually rather than by requests itself, because
     requests reads the body of every redirect response it follows. Here each
     response is opened with stream=True and closed without its body ever
     being read, so no page content is downloaded at any step.
+
+    Raises requests.RequestException on network failures.
     """
     hops = []
     # A session keeps cookies between hops, as some redirectors rely on them.
@@ -52,7 +58,7 @@ def _follow(method, url) -> TraceResult:
         session.headers['User-Agent'] = USER_AGENT
         for _ in range(MAX_REDIRECTS + 1):
             with session.request(
-                method,
+                'GET',
                 url,
                 allow_redirects=False,
                 stream=True,
@@ -74,20 +80,6 @@ def _follow(method, url) -> TraceResult:
     raise requests.exceptions.TooManyRedirects(
         f'Gave up after {MAX_REDIRECTS} redirects'
     )
-
-
-def trace_url(url) -> TraceResult:
-    """
-    Follow the redirects for a URL and return every hop.
-
-    HEAD is tried first as it's lightest, but some redirectors reject it or
-    only redirect real page requests, so fall back to GET if HEAD gets an
-    error response. Raises requests.RequestException on network failures.
-    """
-    result = _follow('HEAD', url)
-    if result.status_code is not None and result.status_code >= 400:
-        result = _follow('GET', url)
-    return result
 
 
 def sanitise_url(url) -> str:

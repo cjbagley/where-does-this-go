@@ -46,7 +46,8 @@ class TestTraceUrl(unittest.TestCase):
             Hop('https://short.example/y', 301),
             Hop('https://short.example/page', 200),
         ])
-        self.assertEqual({method for method, _ in self.calls()}, {'HEAD'})
+        # GET, not HEAD: some trackers answer HEAD with a 200 and no redirect
+        self.assertEqual({method for method, _ in self.calls()}, {'GET'})
 
     def test_never_reads_bodies_or_lets_requests_redirect(self):
         self.session.request.side_effect = [
@@ -58,28 +59,15 @@ class TestTraceUrl(unittest.TestCase):
             self.assertIs(c.kwargs['stream'], True)
             self.assertIs(c.kwargs['allow_redirects'], False)
 
-    def test_falls_back_to_get_when_head_rejected(self):
-        self.session.request.side_effect = [
-            fake_response(405),
-            fake_response(302, 'https://final.example/'),
-            fake_response(200),
-        ]
-        result = trace_url('https://tracker.example/x')
-        self.assertEqual(result.final_url, 'https://final.example/')
-        self.assertEqual(result.status_code, 200)
-        self.assertEqual([m for m, _ in self.calls()], ['HEAD', 'GET', 'GET'])
-
     def test_error_status_still_returns_final_url(self):
-        # 403 on both HEAD and the GET retry
         self.session.request.side_effect = [
-            fake_response(302, 'https://final.example/'),
-            fake_response(403),
             fake_response(302, 'https://final.example/'),
             fake_response(403),
         ]
         result = trace_url('https://tracker.example/x')
         self.assertEqual(result.final_url, 'https://final.example/')
         self.assertEqual(result.status_code, 403)
+        self.assertEqual(self.session.request.call_count, 2)
 
     def test_non_web_redirect_is_recorded_but_not_visited(self):
         self.session.request.side_effect = [
